@@ -2614,3 +2614,24 @@ fn trailing_sep_verbatim() {
     assert_eq!(Path::new(r"\\?\C:\").trim_trailing_sep(), Path::new(r"\\?\C:\"));
     assert_eq!(Path::new(r"\\?\C:/").trim_trailing_sep(), Path::new(r"\\?\C:/"));
 }
+
+// Regression test for #167903: iterating backwards must yield the same
+// components as iterating forwards for drive-relative paths containing `.`.
+#[cfg(windows)]
+#[test]
+fn test_windows_drive_relative_curdir_iter_rev() {
+    for path in ["C:.", r"C:./", r"C:.\a", "C:./.", "c:."] {
+        let path = Path::new(path);
+        let forward: Vec<_> = path.iter().collect();
+        let mut backward: Vec<_> = path.iter().rev().collect();
+        backward.reverse();
+        assert_eq!(forward, backward, "path: {path:?}");
+
+        let forward: Vec<_> = path.components().collect();
+        let mut backward: Vec<_> = path.components().rev().collect();
+        backward.reverse();
+        assert_eq!(forward, backward, "path: {path:?}");
+    }
+    assert_eq!(Path::new("C:.").iter().next(), Some(OsStr::new("C:")));
+    assert_eq!(Path::new("C:.").iter().next_back(), Some(OsStr::new("C:")));
+}

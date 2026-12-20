@@ -1004,8 +1004,12 @@ impl<'a> DoubleEndedIterator for Components<'a> {
                 _ if !HAS_PREFIXES => unreachable!(),
                 State::Prefix if self.prefix_len() > 0 => {
                     self.back = State::Done;
+                    // The remaining path may still contain a trailing `.` that was
+                    // normalized away (e.g. `C:.`), so only take the prefix itself.
+                    // See #167903.
+                    let raw = &self.path[..self.prefix_len()];
                     return Some(Component::Prefix(PrefixComponent {
-                        raw: unsafe { OsStr::from_encoded_bytes_unchecked(self.path) },
+                        raw: unsafe { OsStr::from_encoded_bytes_unchecked(raw) },
                         parsed: self.prefix.unwrap(),
                     }));
                 }
